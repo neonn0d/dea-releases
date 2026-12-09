@@ -21,52 +21,154 @@ REPO="neonn0d/dea-releases"
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # ---- what is printed ----
-# In a terminal: the Dea figure on the left, and each step beside it as it
-# finishes. Anywhere else (a pipe, a log, NO_COLOR, a narrow window): one plain
-# line per step.
+# Reveal the statue and the wordmark, then update one fixed panel in place.
+# A pipe, log, NO_COLOR or a terminal too small for the panel gets plain text.
 FANCY=0
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
-  width=$(stty size 2>/dev/null </dev/tty | awk '{print $2}') || width=""
-  [ "${width:-80}" -ge 64 ] && FANCY=1
+  dimensions=$(stty size 2>/dev/null </dev/tty) || dimensions=""
+  height=${dimensions%% *}
+  width=${dimensions#* }
+  if [ "${width:-80}" -ge 64 ] && [ "${height:-24}" -ge 18 ]; then FANCY=1; fi
 fi
-if [ "$FANCY" = 1 ]; then B=$(printf '\033[1m'); D=$(printf '\033[2m'); G=$(printf '\033[32m'); E=$(printf '\033[31m'); R=$(printf '\033[0m'); else B=""; D=""; G=""; E=""; R=""; fi
-TOTAL=14 # rows of the figure
-COL=24   # where the text starts
-ROW=3    # the next free row beside the figure
+B="" D="" FG="" M="" H="" G="" E="" R=""
+if [ "$FANCY" = 1 ]; then
+  B=$(printf '\033[1m'); R=$(printf '\033[0m')
+  # Dea's cold-ink palette, with equivalents for older terminals.
+  case "${COLORTERM:-}:${TERM:-}" in
+    truecolor:*|24bit:*|*:*ghostty*|*:*direct*)
+      FG=$(printf '\033[38;2;232;234;236m'); M=$(printf '\033[38;2;170;177;184m')
+      D=$(printf '\033[38;2;139;146;152m'); H=$(printf '\033[38;2;58;64;70m')
+      G=$(printf '\033[38;2;110;158;95m'); E=$(printf '\033[38;2;196;97;78m') ;;
+    *:*256color*)
+      FG=$(printf '\033[38;5;255m'); M=$(printf '\033[38;5;249m')
+      D=$(printf '\033[38;5;246m'); H=$(printf '\033[38;5;238m')
+      G=$(printf '\033[38;5;107m'); E=$(printf '\033[38;5;167m') ;;
+    *)
+      FG=""; M=$(printf '\033[2m'); D=$M; H=$M
+      G=$(printf '\033[32m'); E=$(printf '\033[31m') ;;
+  esac
+fi
+TOTAL=16 # fourteen rows of art, a gap, and a status strip
+COL=23   # where the text starts
+STEP=0
+UI_IDLE=0
+UI_FAILED=0
+short_version=""
 
-# Write text on a row beside the figure (the cursor rests on the line under it).
-put() { up=$((TOTAL - $1 + 1)); printf '\033[%dA\033[%dG\033[K%s\033[%dB\r' "$up" "$COL" "$2" "$up"; }
+# Write a row (the cursor always returns to the line below the panel).
+put_at() {
+  up=$((TOTAL - $1 + 1))
+  printf '\033[%dA\033[%dG\033[K%s%s\033[%dB\r' "$up" "$2" "$3" "$R" "$up"
+}
+put() { put_at "$1" "$COL" "$2"; }
+
+# The original 14-row statue, padded to sixteen cells.
+# The lettering beside it is rasterized from brand/dea-wordmark-320.svg.
+logo_row() {
+  case "$1" in
+    1) ART='      ⣰⣶⡀       '; MARK='⠘⣿⠉⠉⠛⠳⣦⣀' ;;
+    2) ART='      ⢻⣿⣧       '; MARK=' ⣿    ⠈⢻⣦' ;;
+    3) ART='      ⣠⣿⣿⣤      '; MARK=' ⣿      ⣿⡆ ⢀⡴⠚⠛⠓⢦⡀  ⡴⠚⠛⠳⣦' ;;
+    4) ART='     ⢸⣿⡿⣿⣿⡇     '; MARK=' ⣿      ⣿⠇ ⣾⣁⣀⣀⣀⣈⣷   ⢀⣀⡤⣿⡇' ;;
+    5) ART='     ⣿⢙⡽⣿⣿⡇     '; MARK=' ⣿     ⣴⠏  ⣿⡅⠉⠉⠉⠁  ⢠⡾⠋  ⢸⡇' ;;
+    6) ART='    ⣼⠏⣿⣿⣿⣿⣿     '; MARK='⢠⣿⣤⣤⡤⠶⠛⠁   ⠈⠻⢦⣄⣠⡤⠞ ⠘⢷⣤⣠⠴⢿⣇' ;;
+    7) ART='   ⡼⠋⢸⣿⣿⣿⡟⡻     '; MARK='' ;;
+    8) ART=' ⢀⣰⠇ ⢸⣿⡿⣿⡇⡟     '; MARK='' ;;
+    9) ART=' ⣩⢣  ⢸⣿⣇⣿⡇⠁     '; MARK='' ;;
+    10) ART='⠈⡙⡎  ⢸⣿⣸⣿⣿      '; MARK='' ;;
+    11) ART='⠐⠃   ⢸⡏⣿⣿⣿      '; MARK='' ;;
+    12) ART='     ⠈⢹⡇⣿⣿⡄     '; MARK='' ;;
+    13) ART='     ⢀⣿⢇⣿⡿⣧     '; MARK='' ;;
+    14) ART='    ⠠⠾⠿⠾⠿⠿⠙⠂    '; MARK='' ;;
+  esac
+  LOGO_LINE="  $2$ART    $MARK$R"
+}
+
+stages() {
+  strip=""
+  for step in 1 2 3 4; do
+    case "$step" in 1) label=Release ;; 2) label=Download ;; 3) label=Verify ;; 4) label=Install ;; esac
+    if [ "$UI_FAILED" = 1 ] && [ "$step" -eq "$STEP" ]; then dot="${E}×"; color=$E
+    elif [ "$step" -lt "$STEP" ]; then dot="${G}✓"; color=$M
+    elif [ "$step" -eq "$STEP" ] && [ "$UI_IDLE" = 0 ]; then dot="${FG}◉"; color=$FG
+    else dot="${H}·"; color=$D; fi
+    strip="$strip$dot$R $color$label$R  "
+  done
+  put_at 16 3 "$strip"
+}
+
+counter() {
+  shown=$STEP
+  [ "$shown" -gt 4 ] && shown=4
+  [ "$UI_IDLE" = 1 ] && shown=$((shown - 1))
+  put 14 "${D}0$shown / 04${short_version:+ · $short_version}"
+}
+
+meter() {
+  bar=$(printf '%*s' "$1" '' | sed 's/ /━/g')
+  rest=$(printf '%*s' "$((24 - $1))" '' | sed 's/ /─/g')
+  put 13 "$FG$bar$R$H$rest$R  $D$2%"
+}
+
 banner() {
-  [ "$FANCY" = 1 ] || { printf 'Dea: a browser your coding agent can use\n'; return 0; }
+  [ "$FANCY" = 1 ] || { printf 'Dea installer\n'; return 0; }
   printf '\n'
-  cat <<'ART_END'
-         ⣰⣶⡀
-         ⢻⣿⣧
-         ⣠⣿⣿⣤
-        ⢸⣿⡿⣿⣿⡇
-        ⣿⢙⡽⣿⣿⡇
-       ⣼⠏⣿⣿⣿⣿⣿
-      ⡼⠋⢸⣿⣿⣿⡟⡻
-    ⢀⣰⠇ ⢸⣿⡿⣿⡇⡟
-    ⣩⢣  ⢸⣿⣇⣿⡇⠁
-   ⠈⡙⡎  ⢸⣿⣸⣿⣿
-   ⠐⠃   ⢸⡏⣿⣿⣿
-        ⠈⢹⡇⣿⣿⡄
-        ⢀⣿⢇⣿⡿⣧
-       ⠠⠾⠿⠾⠿⠿⠙⠂
-ART_END
-  put 4 "${B}Dea${R}${D}.${R}"
-  put 5 "${D}A browser your coding agent can use${R}"
-  ROW=7
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
+    logo_row "$i" "$H"
+    printf '%s\n' "$LOGO_LINE"
+  done
+  printf '\n\n'
+  # A single downward reveal, without clearing the screen or hiding the cursor.
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
+    logo_row "$i" "$FG"
+    put_at "$i" 1 "$LOGO_LINE"
+    case "$i" in 2|4|6|8|10|12) sleep 0.14 ;; esac
+  done
+  put 8 "${H}────────────────────────────────"
+  meter 0 0
+  stages
 }
-# A finished step: ok "Title" "detail".
+
+platform_info() {
+  if [ "$FANCY" = 1 ]; then
+    case "$kind" in
+      mac) platform=$where ;;
+      pacman) platform="Linux / $machine / pacman" ;;
+      deb) platform="Linux / $machine / .deb" ;;
+      appimage) platform="Linux / $machine / AppImage" ;;
+    esac
+    put 7 "$D$platform"
+  fi
+}
+
+# The terminal advances the status strip at each stage. Logs retain each
+# finished step and the existing in-progress messages.
 ok() {
-  if [ "$FANCY" = 1 ] && [ "$ROW" -le "$TOTAL" ]; then put "$ROW" "${G}✓${R} $1${2:+  $D$2$R}"; ROW=$((ROW + 1)); else printf '%s%s\n' "$1" "${2:+: $2}"; fi
+  if [ "$FANCY" = 0 ]; then printf '%s%s\n' "$1" "${2:+: $2}"; fi
 }
-# A step still running; the next ok or progress line replaces it.
-doing() { if [ "$FANCY" = 1 ] && [ "$ROW" -le "$TOTAL" ]; then put "$ROW" "${D}$1${R}"; else printf '%s\n' "$1"; fi; }
+doing() {
+  STEP=$1
+  if [ "$FANCY" = 1 ]; then
+    title_color=$FG
+    [ "$STEP" -eq 5 ] && title_color=$G
+    put 10 "$title_color$B$2"
+    put 11 "$M$3"
+    counter
+    stages
+  elif [ -n "${4:-}" ]; then printf '%s\n' "$4"; fi
+}
 fail() {
-  if [ "$FANCY" = 1 ] && [ "$ROW" -le "$TOTAL" ]; then put "$ROW" "${E}✗${R} Not installed"; printf '\n  %s\n' "$*" >&2; else printf 'Dea install: %s\n' "$*" >&2; fi
+  # A log is printed *after* updating the panel, so it cannot displace it.
+  # "-" means another command may already have printed below the panel.
+  if [ "$FANCY" = 1 ] && [ "${2:-}" != "-" ]; then
+    UI_FAILED=1
+    put 10 "${E}${B}Installation stopped"
+    put 11 "${M}Not installed"
+    stages
+  fi
+  if [ -n "${2:-}" ] && [ "$2" != "-" ]; then cat "$2" >&2; fi
+  if [ "$FANCY" = 1 ]; then printf '\n  %s%s%s\n' "$E" "$1" "$R" >&2
+  else printf 'Dea install: %s\n' "$1" >&2; fi
   exit 1
 }
 
@@ -103,10 +205,15 @@ case "$os" in
   *) fail "This script installs Dea on macOS and Linux. For Windows, download the installer from https://github.com/$REPO/releases" ;;
 esac
 ok "$where"
+platform_info
 
 # ---- the release, from GitHub: file names, sizes, checksums, addresses ----
 if [ -n "${DEA_VERSION:-}" ]; then api="https://api.github.com/repos/$REPO/releases/tags/v${DEA_VERSION#v}"; else api="https://api.github.com/repos/$REPO/releases/latest"; fi
-doing "Looking for the release ..."
+if [ -n "${DEA_VERSION:-}" ]; then
+  doing 1 "Finding release" "Looking up requested release" "Looking for the release ..."
+else
+  doing 1 "Finding release" "Looking up latest release" "Looking for the release ..."
+fi
 release=$(curl -fsSL --retry 3 --retry-delay 1 --connect-timeout 20 -H "Accept: application/vnd.github+json" "$api" 2>/dev/null) || fail "Could not read the release from GitHub. Check your connection, or download from https://github.com/$REPO/releases"
 
 # One line per file: name, size, checksum, address.
@@ -128,10 +235,16 @@ version=${name#Dea-}; version=${version%"$suffix"}
 printf '%s' "$sum" | grep -Eq '^[0-9a-f]{64}$' || fail "The release publishes no checksum for $name, so it will not be installed."
 case "$url" in https://github.com/"$REPO"/releases/download/*) ;; *) fail "Unexpected download address: $url" ;; esac
 mb=$(( (size + 524288) / 1048576 ))
+short_version=$(printf '%.20s' "$version")
 if [ -n "${DEA_VERSION:-}" ]; then ok "Dea $version"; else ok "Dea $version" "latest release"; fi
 
 if [ -n "${DEA_DRY_RUN:-}" ]; then
   ok "Dry run" "would download $name, $mb MB"
+  if [ "$FANCY" = 1 ]; then
+    UI_IDLE=1
+    doing 2 "Dry run — no changes" "Would download $mb MB"
+    printf '\n  %s\n' "$name"
+  fi
   exit 0
 fi
 
@@ -140,15 +253,19 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT TERM
 
 # ---- download, with a bar that follows the file as it grows ----
+doing 2 "Downloading" "0 / $mb MB"
 if [ "$FANCY" = 1 ]; then
   curl -fsL --retry 3 --retry-delay 1 --connect-timeout 20 -o "$tmp/$name" "$url" &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     got_bytes=0; [ -f "$tmp/$name" ] && got_bytes=$(wc -c < "$tmp/$name")
     got_bytes=$((got_bytes + 0))
-    n=0; [ "$size" -gt 0 ] && n=$((got_bytes * 20 / size)); [ "$n" -gt 20 ] && n=20
-    bar=$(printf '%*s' "$n" '' | sed 's/ /━/g'); rest=$(printf '%*s' "$((20 - n))" '' | sed 's/ /━/g')
-    put "$ROW" "${D}↓${R} ${B}${bar}${R}${D}${rest}  $((got_bytes / 1048576)) of $mb MB${R}"
+    n=0; pct=0
+    if [ "$size" -gt 0 ]; then n=$((got_bytes * 24 / size)); pct=$((got_bytes * 100 / size)); fi
+    [ "$n" -gt 24 ] && n=24
+    [ "$pct" -gt 100 ] && pct=100
+    put 11 "$M$((got_bytes / 1048576)) / $mb MB"
+    meter "$n" "$pct"
     sleep 0.2
   done
   wait "$pid" || fail "The download failed. Try again."
@@ -157,7 +274,9 @@ else
   curl -fsL --retry 3 --retry-delay 1 --connect-timeout 20 -o "$tmp/$name" "$url" || fail "The download failed. Try again."
 fi
 ok "Downloaded" "$mb MB"
+if [ "$FANCY" = 1 ]; then meter 24 100; fi
 
+doing 3 "Verifying archive" "Checking SHA-256"
 if have sha256sum; then got=$(sha256sum "$tmp/$name" | awk '{print $1}'); elif have shasum; then got=$(shasum -a 256 "$tmp/$name" | awk '{print $1}'); else fail "Neither sha256sum nor shasum is available to check the download."; fi
 [ "$got" = "$sum" ] || fail "The download does not match the release's checksum, so it was not installed. Try again."
 ok "Checksum matches"
@@ -175,9 +294,10 @@ as_root() {
 
 case "$kind" in
   mac)
+    doing 4 "Installing" "Dea.app"
     if pgrep -x Dea >/dev/null 2>&1; then fail "Dea is running. Quit it, then run this again."; fi
     # ditto keeps the app bundle intact (links, permissions); unzip can break it.
-    ditto -x -k "$tmp/$name" "$tmp/app" || fail "Could not unpack $name."
+    ditto -x -k "$tmp/$name" "$tmp/app" || fail "Could not unpack $name." -
     app=$(find "$tmp/app" -maxdepth 1 -name '*.app' -type d | head -n 1)
     [ -n "$app" ] || fail "No app found inside $name."
     dest="/Applications"
@@ -192,17 +312,18 @@ case "$kind" in
     ok "Installed" "$target"
     ;;
   pacman)
-    doing "Installing the package (your password may be asked) ..."
-    as_root pacman -U --noconfirm "$tmp/$name" >"$tmp/log" 2>&1 || { cat "$tmp/log" >&2; fail "pacman could not install the package."; }
+    doing 4 "Installing" "pacman package" "Installing the package ..."
+    as_root pacman -U --noconfirm "$tmp/$name" >"$tmp/log" 2>&1 || fail "pacman could not install the package." "$tmp/log"
     ok "Installed" "pacman package"
     ;;
   deb)
-    doing "Installing the package (your password may be asked) ..."
+    doing 4 "Installing" ".deb package" "Installing the package ..."
     chmod 755 "$tmp"; chmod 644 "$tmp/$name"
-    as_root apt-get install -y "$tmp/$name" >"$tmp/log" 2>&1 || { cat "$tmp/log" >&2; fail "apt could not install the package."; }
+    as_root apt-get install -y "$tmp/$name" >"$tmp/log" 2>&1 || fail "apt could not install the package." "$tmp/log"
     ok "Installed" ".deb package"
     ;;
   appimage)
+    doing 4 "Installing" "AppImage"
     bin="${DEA_BIN_DIR:-$HOME/.local/bin}"
     data="${XDG_DATA_HOME:-$HOME/.local/share}"
     mkdir -p "$bin" "$data/applications" "$data/icons/hicolor/256x256/apps"
@@ -223,3 +344,18 @@ EOF
     ok "Installed" "$bin/dea"
     ;;
 esac
+
+# Only reached after installation succeeds (never in a dry run).
+case "$kind" in
+  mac) open_hint="Open Dea from Applications." ;;
+  *) open_hint="Open from your app launcher." ;;
+esac
+doing 5 "Dea $short_version ready" "$open_hint" "Dea $version ready. $open_hint"
+if [ "$FANCY" = 1 ]; then
+  # Preserve the installed path without risking a wrapped cursor-update row.
+  case "$kind" in
+    mac) printf '\n  %sInstalled at: %s%s\n' "$M" "$target" "$R" ;;
+    appimage) printf '\n  %sInstalled at: %s/dea%s\n' "$M" "$bin" "$R" ;;
+  esac
+  if [ "$version" != "$short_version" ]; then printf '  Dea %s\n' "$version"; fi
+fi
