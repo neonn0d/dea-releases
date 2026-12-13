@@ -200,7 +200,7 @@ case "$os" in
       *) fail "DEA_KIND must be appimage, deb or pacman." ;;
     esac
     ;;
-  *) fail "Dea supports Linux, macOS and Windows. For Windows, open https://dea.codes/install.ps1" ;;
+  *) fail "Dea supports Linux, macOS and Windows. For Windows, open https://www.dea.codes/install.ps1" ;;
 esac
 ok "$where"
 platform_info

@@ -13,12 +13,17 @@ Shows the selected installer and any developer tools that would be installed.
 #>
 [CmdletBinding()]
 param(
-    [ValidatePattern('^v?[0-9]+\.[0-9]+\.[0-9]+$')]
     [string]$Version,
     [switch]$DeveloperTools,
     [switch]$ToolsOnly,
     [switch]$DryRun
 )
+
+# Invoke-Expression applies parameter attributes even when Version was omitted.
+# Validate explicit versions here so the one-line installer can use latest.
+if (($Version -or $PSBoundParameters.ContainsKey('Version')) -and $Version -cnotmatch '^v?[0-9]+\.[0-9]+\.[0-9]+$') {
+    throw 'Expected a version such as 1.0.0 or v1.0.0.'
+}
 
 $ErrorActionPreference = 'Stop'
 $releaseRepo = 'neonn0d/dea-releases'

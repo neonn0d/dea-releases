@@ -17,7 +17,7 @@ curl -fsSL https://dea.codes/install | sh
 On Windows x64, run this in PowerShell.
 
 ```powershell
-Invoke-RestMethod https://dea.codes/install.ps1 | Invoke-Expression
+Invoke-RestMethod https://www.dea.codes/install.ps1 | Invoke-Expression
 ```
 
 You can review the [shell script](install.sh), [PowerShell script](install.ps1) and [installation guide](https://dea.codes/docs/installation/) before running them.
