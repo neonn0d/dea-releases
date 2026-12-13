@@ -2,37 +2,45 @@
 
 <h1 align="center">Dea Dardanica</h1>
 
-<p align="center">A browser, a terminal and a local MCP server in one window.<br>You browse and code; your coding agent drives the same browser beside you.</p>
+<p align="center">A browser with a built-in terminal.<br>Your coding agent uses the same tabs.</p>
 
-<p align="center"><a href="https://dea.dardanica.app"><b>dea.dardanica.app</b></a> · <a href="https://dea.dardanica.app/docs/">Documentation</a></p>
+<p align="center"><a href="https://dea.codes"><b>dea.codes</b></a> · <a href="https://dea.codes/docs/">Documentation</a> · <a href="https://github.com/neonn0d/dea-releases/releases/latest">Latest release</a></p>
 
-## Download
+## Install
 
-On macOS or Linux, install it with one line:
+On Linux or macOS, run this in a terminal.
 
 ```sh
-curl -fsSL https://dea.dardanica.app/install | sh
+curl -fsSL https://dea.codes/install | sh
 ```
 
-Or get the latest version from **[Releases](https://github.com/neonn0d/dea-releases/releases/latest)** or the [website](https://dea.dardanica.app/#downloads).
+On Windows x64, run this in PowerShell.
+
+```powershell
+Invoke-RestMethod https://dea.codes/install.ps1 | Invoke-Expression
+```
+
+You can review the [shell script](install.sh), [PowerShell script](install.ps1) and [installation guide](https://dea.codes/docs/installation/) before running them.
+
+## Download manually
+
+Choose a file from the [latest release](https://github.com/neonn0d/dea-releases/releases/latest) or [downloads page](https://dea.codes/#downloads).
 
 | Platform | File |
 | --- | --- |
-| Windows x64 | `Dea-<version>-windows-x64.exe` (installer) or `.zip` |
-| macOS Apple Silicon | `Dea-<version>-arm64.dmg` or `.zip` |
-| macOS Intel | `Dea-<version>-x64.dmg` or `.zip` |
 | Linux x64 | `Dea-<version>-x86_64.AppImage`, `Dea-<version>-amd64.deb` or `Dea-<version>-x86_64.pkg.tar.xz` (Arch) |
+| macOS Apple silicon | `Dea-<version>-arm64.dmg` or `.zip` |
+| macOS Intel | `Dea-<version>-x64.dmg` or `.zip` |
+| Windows x64 | `Dea-<version>-windows-x64.exe` (installer) or `.zip` (portable) |
 
-The builds are not signed yet, so Windows and macOS show a security prompt the
-first time you open Dea. On macOS, allow it in System Settings → Privacy &
-Security.
+Windows Setup is unsigned. The Mac apps are signed locally and have not been notarized by Apple. You may see a warning when opening Dea for the first time.
 
-## What it does
+## What you can do with Dea
 
-- **A real browser** on Chromium, with tabs, private tabs and split view, that looks like Chrome to the sites you visit.
-- **A real terminal** beside the page, with as many tabs as you need.
-- **An MCP server** on `127.0.0.1:7704`, so Claude Code, Codex, OpenCode, Antigravity or any MCP client can navigate, read, click and type in the same browser you are looking at.
-- **Connect every agent** in one click from the Connection screen.
-- **Projects** remember which agent last worked in each folder, and continue its session in one click.
+- Open a project and keep your browser tabs, terminals and agent sessions together.
+- Connect Claude Code, Codex, OpenCode or another MCP client to the browser you use.
+- Test layouts on phone, tablet and desktop sizes and capture screenshots.
+- Pair your phone or another computer over Tailscale to use Dea remotely.
+- Ask an agent to plan a walkthrough and approve it before recording a narrated MP4.
 
 Made in Dardania by [@neonn0d](https://x.com/neonn0d).

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install Dea on macOS or Linux:
 #
-#   curl -fsSL https://dea.dardanica.app/install | sh
+#   curl -fsSL https://dea.codes/install | sh
 #
 # It finds the latest release, downloads the build for this computer, checks it
 # against the SHA-256 the release publishes, and installs it:
@@ -11,17 +11,17 @@
 #   other Linux      an AppImage in ~/.local/bin, with a menu entry
 #
 # Options (environment variables):
-#   DEA_VERSION=0.9.9    install that version instead of the latest
+#   DEA_VERSION=1.0.0    install that published version instead of the latest
 #   DEA_KIND=appimage    on Linux, force appimage, deb or pacman
 #   DEA_DRY_RUN=1        say what would be done, and do nothing
-#   NO_COLOR=1           plain text, no figure
+#   NO_COLOR=1           plain text, no logo
 set -eu
 
 REPO="neonn0d/dea-releases"
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # ---- what is printed ----
-# Reveal the statue and the wordmark, then update one fixed panel in place.
+# Reveal the profile and the wordmark, then update one fixed panel in place.
 # A pipe, log, NO_COLOR or a terminal too small for the panel gets plain text.
 FANCY=0
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
@@ -48,7 +48,7 @@ if [ "$FANCY" = 1 ]; then
       G=$(printf '\033[32m'); E=$(printf '\033[31m') ;;
   esac
 fi
-TOTAL=16 # fourteen rows of art, a gap, and a status strip
+TOTAL=16 # logo and progress, a gap, and a status strip
 COL=23   # where the text starts
 STEP=0
 UI_IDLE=0
@@ -62,24 +62,17 @@ put_at() {
 }
 put() { put_at "$1" "$COL" "$2"; }
 
-# The original 14-row statue, padded to sixteen cells.
-# The lettering beside it is rasterized from brand/dea-wordmark-320.svg.
+# Braille renderings of brand/dea-mark.svg and brand/dea-wordmark-320.svg.
 logo_row() {
   case "$1" in
-    1) ART='      ⣰⣶⡀       '; MARK='⠘⣿⠉⠉⠛⠳⣦⣀' ;;
-    2) ART='      ⢻⣿⣧       '; MARK=' ⣿    ⠈⢻⣦' ;;
-    3) ART='      ⣠⣿⣿⣤      '; MARK=' ⣿      ⣿⡆ ⢀⡴⠚⠛⠓⢦⡀  ⡴⠚⠛⠳⣦' ;;
-    4) ART='     ⢸⣿⡿⣿⣿⡇     '; MARK=' ⣿      ⣿⠇ ⣾⣁⣀⣀⣀⣈⣷   ⢀⣀⡤⣿⡇' ;;
-    5) ART='     ⣿⢙⡽⣿⣿⡇     '; MARK=' ⣿     ⣴⠏  ⣿⡅⠉⠉⠉⠁  ⢠⡾⠋  ⢸⡇' ;;
-    6) ART='    ⣼⠏⣿⣿⣿⣿⣿     '; MARK='⢠⣿⣤⣤⡤⠶⠛⠁   ⠈⠻⢦⣄⣠⡤⠞ ⠘⢷⣤⣠⠴⢿⣇' ;;
-    7) ART='   ⡼⠋⢸⣿⣿⣿⡟⡻     '; MARK='' ;;
-    8) ART=' ⢀⣰⠇ ⢸⣿⡿⣿⡇⡟     '; MARK='' ;;
-    9) ART=' ⣩⢣  ⢸⣿⣇⣿⡇⠁     '; MARK='' ;;
-    10) ART='⠈⡙⡎  ⢸⣿⣸⣿⣿      '; MARK='' ;;
-    11) ART='⠐⠃   ⢸⡏⣿⣿⣿      '; MARK='' ;;
-    12) ART='     ⠈⢹⡇⣿⣿⡄     '; MARK='' ;;
-    13) ART='     ⢀⣿⢇⣿⡿⣧     '; MARK='' ;;
-    14) ART='    ⠠⠾⠿⠾⠿⠿⠙⠂    '; MARK='' ;;
+    1) ART='⠉⠻⣿⣿⣿⣿⠿⠟⢿⣿⣿⣶⣤⣀  '; MARK='⠘⣿⠉⠉⠛⠳⣦⣀' ;;
+    2) ART='  ⣿⣿⣿⡧  ⠈⠉⠛⢿⣿⣿⣧⡀'; MARK=' ⣿    ⠈⢻⣦' ;;
+    3) ART='  ⣿⣿⣿⠇  ⠈⠻⣿⣦⣽⣿⣿⣧'; MARK=' ⣿      ⣿⡆ ⢀⡴⠚⠛⠓⢦⡀  ⡴⠚⠛⠳⣦' ;;
+    4) ART='  ⣿⣿⣏     ⠈⠻⣿⣿⣿⣿'; MARK=' ⣿      ⣿⠇ ⣾⣁⣀⣀⣀⣈⣷   ⢀⣀⡤⣿⡇' ;;
+    5) ART='  ⣿⣿⣿⡆      ⣿⣿⣿⡟'; MARK=' ⣿     ⣴⠏  ⣿⡅⠉⠉⠉⠁  ⢠⡾⠋  ⢸⡇' ;;
+    6) ART='  ⣿⣿⣿⣷⣶⣶   ⣠⣿⣿⠟ '; MARK='⢠⣿⣤⣤⡤⠶⠛⠁   ⠈⠻⢦⣄⣠⡤⠞ ⠘⢷⣤⣠⠴⢿⣇' ;;
+    7) ART='⣀⣴⣿⣿⣿⣿⣿⣏⣠⣤⡾⠿⠛⠁  '; MARK='' ;;
+    *) ART='                '; MARK='' ;;
   esac
   LOGO_LINE="  $2$ART    $MARK$R"
 }
@@ -173,9 +166,14 @@ fail() {
 }
 
 have curl || { printf 'Dea install: curl is needed.\n' >&2; exit 1; }
+requested=${DEA_VERSION:-}
+if [ -n "$requested" ]; then
+  requested=${requested#v}
+  printf '%s\n' "$requested" | awk 'NR != 1 || !/^[0-9]+\.[0-9]+\.[0-9]+$/ {exit 1}' || fail "Use a version like 1.0.0."
+fi
 os=$(uname -s)
 machine=$(uname -m)
-# A package install needs root. Ask for the password now, before the figure is
+# A package install needs root. Ask for the password now, before the logo is
 # drawn, so the question does not land in the middle of it.
 if [ "$os" = "Linux" ] && [ -z "${DEA_DRY_RUN:-}" ] && [ "$(id -u)" != "0" ] && have sudo && { [ "${DEA_KIND:-}" = "pacman" ] || [ "${DEA_KIND:-}" = "deb" ] || { [ -z "${DEA_KIND:-}" ] && { have pacman || have apt-get; }; }; }; then
   sudo -n true 2>/dev/null || { printf 'Installing Dea as a system package needs your password.\n'; sudo -v || { printf 'Dea install: no password given, nothing installed.\n' >&2; exit 1; }; }
@@ -202,38 +200,46 @@ case "$os" in
       *) fail "DEA_KIND must be appimage, deb or pacman." ;;
     esac
     ;;
-  *) fail "This script installs Dea on macOS and Linux. For Windows, download the installer from https://github.com/$REPO/releases" ;;
+  *) fail "Dea supports Linux, macOS and Windows. For Windows, open https://dea.codes/install.ps1" ;;
 esac
 ok "$where"
 platform_info
 
 # ---- the release, from GitHub: file names, sizes, checksums, addresses ----
-if [ -n "${DEA_VERSION:-}" ]; then api="https://api.github.com/repos/$REPO/releases/tags/v${DEA_VERSION#v}"; else api="https://api.github.com/repos/$REPO/releases/latest"; fi
-if [ -n "${DEA_VERSION:-}" ]; then
+if [ -n "$requested" ]; then
+  api="https://api.github.com/repos/$REPO/releases/tags/v$requested"
   doing 1 "Finding release" "Looking up requested release" "Looking for the release ..."
 else
+  api="https://api.github.com/repos/$REPO/releases/latest"
   doing 1 "Finding release" "Looking up latest release" "Looking for the release ..."
 fi
 release=$(curl -fsSL --retry 3 --retry-delay 1 --connect-timeout 20 -H "Accept: application/vnd.github+json" "$api" 2>/dev/null) || fail "Could not read the release from GitHub. Check your connection, or download from https://github.com/$REPO/releases"
 
-# One line per file: name, size, checksum, address.
-files=$(printf '%s\n' "$release" | awk '
-  /"name": *"Dea-/ { name = $0; sub(/.*"name": *"/, "", name); sub(/".*/, "", name) }
-  /"size": *[0-9]/ { size = $0; sub(/.*"size": */, "", size); sub(/[^0-9].*/, "", size) }
-  /"digest": *"sha256:/ { digest = $0; sub(/.*"sha256:/, "", digest); sub(/".*/, "", digest) }
-  /"browser_download_url":/ { url = $0; sub(/.*"browser_download_url": *"/, "", url); sub(/".*/, "", url); if (name != "") print name, size + 0, (digest == "" ? "-" : digest), url; name = ""; digest = ""; size = "" }
+# GitHub can return compact JSON. The fields used below never contain commas.
+fields=$(printf '%s\n' "$release" | tr ',' '\n')
+tag=$(printf '%s\n' "$fields" | awk -F '"' '
+  $2 == "tag_name" && $4 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { tag = $4 }
+  ($2 == "draft" || $2 == "prerelease") && $3 ~ /true/ { unstable = 1 }
+  END { if (!unstable) print tag }
 ')
-# The name must be exactly Dea-<version><suffix>: "-x64.zip" alone would also
-# match the Windows zip.
-line=$(printf '%s\n' "$files" | awk -v s="$suffix" '{ v = $1; if (substr(v, 1, 4) != "Dea-" || length(v) <= length(s) + 4) next; if (substr(v, length(v) - length(s) + 1) != s) next; mid = substr(v, 5, length(v) - length(s) - 4); if (mid ~ /^[0-9][0-9.]*$/) { print; exit } }')
-[ -n "$line" ] || fail "This release has no ${suffix#-} build. See https://github.com/$REPO/releases"
-name=$(printf '%s' "$line" | awk '{print $1}')
-size=$(printf '%s' "$line" | awk '{print $2}')
-sum=$(printf '%s' "$line" | awk '{print $3}')
-url=$(printf '%s' "$line" | awk '{print $4}')
-version=${name#Dea-}; version=${version%"$suffix"}
+[ -n "$tag" ] || fail "GitHub did not return a stable Dea release."
+version=${tag#v}
+[ -z "$requested" ] || [ "$requested" = "$version" ] || fail "GitHub returned a different Dea version ($tag)."
+name="Dea-$version$suffix"
+# Match the full name so the Intel Mac zip never selects the Windows zip.
+line=$(printf '%s\n' "$fields" | awk -F '"' -v wanted="$name" '
+  $2 == "name" { selected = ($4 == wanted); size = 0; digest = "-" }
+  selected && $2 == "size" { sub(/^:[[:space:]]*/, "", $3); size = $3 + 0 }
+  selected && $2 == "digest" && $4 ~ /^sha256:/ { digest = substr($4, 8) }
+  selected && $2 == "browser_download_url" { printf "%.0f %s %s\n", size, digest, $4; exit }
+')
+[ -n "$line" ] || fail "This release has no $name. See https://github.com/$REPO/releases"
+read -r size sum url <<EOF
+$line
+EOF
+[ "$size" -gt 0 ] || fail "The release lists an invalid size for $name."
 printf '%s' "$sum" | grep -Eq '^[0-9a-f]{64}$' || fail "The release publishes no checksum for $name, so it will not be installed."
-case "$url" in https://github.com/"$REPO"/releases/download/*) ;; *) fail "Unexpected download address: $url" ;; esac
+[ "$url" = "https://github.com/$REPO/releases/download/$tag/$name" ] || fail "Unexpected download address for $name."
 mb=$(( (size + 524288) / 1048576 ))
 short_version=$(printf '%.20s' "$version")
 if [ -n "${DEA_VERSION:-}" ]; then ok "Dea $version"; else ok "Dea $version" "latest release"; fi
@@ -277,16 +283,17 @@ ok "Downloaded" "$mb MB"
 if [ "$FANCY" = 1 ]; then meter 24 100; fi
 
 doing 3 "Verifying archive" "Checking SHA-256"
+[ "$(wc -c < "$tmp/$name")" -eq "$size" ] || fail "The download size does not match the release. Try again."
 if have sha256sum; then got=$(sha256sum "$tmp/$name" | awk '{print $1}'); elif have shasum; then got=$(shasum -a 256 "$tmp/$name" | awk '{print $1}'); else fail "Neither sha256sum nor shasum is available to check the download."; fi
 [ "$got" = "$sum" ] || fail "The download does not match the release's checksum, so it was not installed. Try again."
 ok "Checksum matches"
 
 # sudo for a package install; plain when already root. The password question
-# appears under the figure.
+# appears under the logo.
 as_root() {
   if [ "$(id -u)" = "0" ]; then "$@"; return; fi
   have sudo || fail "This step needs root. Run it yourself: $*"
-  # A password question prints lines of its own; under the figure they would
+  # A password question prints lines of its own; under the logo they would
   # push the steps out of place, so the rest is printed as plain lines.
   if [ "$FANCY" = 1 ] && ! sudo -n true 2>/dev/null; then FANCY=0; B=""; D=""; G=""; E=""; R=""; printf '\n'; fi
   sudo "$@"
@@ -329,7 +336,10 @@ case "$kind" in
     mkdir -p "$bin" "$data/applications" "$data/icons/hicolor/256x256/apps"
     mv "$tmp/$name" "$bin/dea"
     chmod +x "$bin/dea"
-    curl -fsSL --retry 2 -o "$data/icons/hicolor/256x256/apps/dea.png" "https://raw.githubusercontent.com/$REPO/main/dea.png" 2>/dev/null || true
+    # Keep the existing launcher icon if the optional download fails.
+    if curl -fsSL --retry 2 -o "$tmp/dea.png" "https://dea.codes/assets/img/icon-256.png" 2>/dev/null && [ -s "$tmp/dea.png" ]; then
+      mv "$tmp/dea.png" "$data/icons/hicolor/256x256/apps/dea.png"
+    fi
     cat > "$data/applications/dea.desktop" <<EOF
 [Desktop Entry]
 Name=Dea
