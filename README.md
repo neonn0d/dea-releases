@@ -1,17 +1,17 @@
-<p align="center"><img src="dea.png" width="128" height="128" alt="Dea Dardanica"></p>
+<p align="center"><img src="dea.png" width="128" height="128" alt="Dea Browser logo"></p>
 
-<h1 align="center">Dea Dardanica</h1>
+<h1 align="center">Dea Browser</h1>
 
-<p align="center">A browser with a built-in terminal.<br>Your coding agent uses the same tabs.</p>
+<p align="center">A Chromium browser with a built-in terminal for coding agents.<br>Run Claude Code or Codex and let your agent work in the tabs you see.</p>
 
-<p align="center"><a href="https://dea.codes"><b>dea.codes</b></a> · <a href="https://dea.codes/docs/">Documentation</a> · <a href="https://github.com/neonn0d/dea-releases/releases/latest">Latest release</a></p>
+<p align="center"><a href="https://www.dea.codes/"><b>www.dea.codes</b></a> · <a href="https://www.dea.codes/docs/">Documentation</a> · <a href="https://github.com/neonn0d/dea-releases/releases/latest">Latest release</a></p>
 
 ## Install
 
 On Linux or macOS, run this in a terminal.
 
 ```sh
-curl -fsSL https://dea.codes/install | sh
+curl -fsSL https://www.dea.codes/install | sh
 ```
 
 On Windows x64, run this in PowerShell.
@@ -20,11 +20,11 @@ On Windows x64, run this in PowerShell.
 Invoke-RestMethod https://www.dea.codes/install.ps1 | Invoke-Expression
 ```
 
-You can review the [shell script](install.sh), [PowerShell script](install.ps1) and [installation guide](https://dea.codes/docs/installation/) before running them.
+You can review the [shell script](install.sh), [PowerShell script](install.ps1) and [installation guide](https://www.dea.codes/docs/installation/) before running them.
 
 ## Download manually
 
-Choose a file from the [latest release](https://github.com/neonn0d/dea-releases/releases/latest) or [downloads page](https://dea.codes/#downloads).
+Choose a file from the [latest release](https://github.com/neonn0d/dea-releases/releases/latest) or [downloads page](https://www.dea.codes/#downloads).
 
 | Platform | File |
 | --- | --- |
