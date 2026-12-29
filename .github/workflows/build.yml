@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-${{ inputs.tag }}
+  group: arm64-fallback-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
@@ -40,10 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-2022, arch: x64, args: --win --x64 }
-          - { os: macos-15, arch: arm64, args: --mac --arm64 }
-          - { os: macos-15-intel, arch: x64, args: --mac --x64 }
-          - { os: ubuntu-24.04, arch: x64, args: --linux --x64 }
+          - { os: macos-26, arch: arm64, args: --mac --arm64 }
     runs-on: ${{ matrix.os }}
     env:
       DEA_EXPECTED_ARCH: ${{ matrix.arch }}
@@ -96,4 +93,4 @@ jobs:
           shopt -s nullglob
           files=(dist/*.exe dist/*.dmg dist/*.zip dist/*.AppImage dist/*.deb dist/*.pkg.tar.xz)
           [ ${#files[@]} -gt 0 ] || { echo "No installers built"; exit 1; }
-          gh release upload "$TAG" "${files[@]}" --clobber
+          gh release upload "$TAG" "${files[@]}"
