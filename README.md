@@ -42,5 +42,3 @@ Windows Setup is unsigned. The Mac apps are signed locally and have not been not
 - Test layouts on phone, tablet and desktop sizes and capture screenshots.
 - Pair your phone or another computer over Tailscale to use Dea remotely.
 - Ask an agent to plan a walkthrough and approve it before recording a narrated MP4.
-
-Made in Dardania by [@neonn0d](https://x.com/neonn0d).
