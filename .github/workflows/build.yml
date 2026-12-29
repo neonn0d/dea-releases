@@ -31,7 +31,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version tag: $TAG"; exit 1; }
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --draft --target main --title "Dea ${TAG#v}" --notes "Draft: downloads are being built."
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --draft --target main --title "Dea Browser ${TAG#v}" --notes "Draft: downloads are being built."
 
   build:
     needs: draft
